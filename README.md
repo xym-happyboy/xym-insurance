@@ -124,8 +124,6 @@ npm run dev
 { "thread_id": "...", "decision": { "action": "approve" } }
 ```
 
-# 
-
 ## 已知限制
 
 1. 登录是前端演示态，后端没有账号体系；接入真实鉴权时需要替换 `AuthModal` 与 `x-user-id` 来源。
