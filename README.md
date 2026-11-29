@@ -23,12 +23,12 @@ xym-insurance/
 
 ## 运行环境
 
-| 组件 | 版本要求 |
-| --- | --- |
-| Python | 3.14（由 `uv` 管理，见 `agent-service/pyproject.toml`） |
-| Node.js | 20+（当前使用 22） |
-| Docker | 用于启动 PostgreSQL / Milvus / MinIO / Attu |
-| Ollama | 需拉取 `qwen3-embedding:0.6b`，供 RAG 向量化使用 |
+| 组件      | 版本要求                                             |
+| ------- | ------------------------------------------------ |
+| Python  | 3.14（由 `uv` 管理，见 `agent-service/pyproject.toml`） |
+| Node.js | 20+（当前使用 22）                                     |
+| Docker  | 用于启动 PostgreSQL / Milvus / MinIO / Attu          |
+| Ollama  | 需拉取 `qwen3-embedding:0.6b`，供 RAG 向量化使用           |
 
 ## 启动步骤
 
@@ -92,27 +92,27 @@ npm run dev
 
 ## 接口一览
 
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| GET | `/api/v1/products` | 产品列表，可选 `category` |
-| GET | `/api/v1/products/candidates` | 候选产品，`categories`、`premium_max`、`limit_per_category` |
-| POST/GET | `/api/v1/chat-threads` | 创建 / 查询会话 |
-| PATCH/DELETE | `/api/v1/chat-threads/{id}` | 重命名 / 删除会话 |
-| GET | `/api/v1/chat-threads/{id}/messages` | 历史消息，附当前待确认中断 |
-| POST | `/api/v1/chat` | SSE 对话接口 |
-| GET | `/api/v1/insurance-plans/{id}` | 方案详情（含方案项与产品） |
-| PATCH | `/api/v1/insurance-plans/{id}/items/{item_id}/insured` | 投保后置方案项为已投保 |
+| 方法           | 路径                                                     | 说明                                                   |
+| ------------ | ------------------------------------------------------ | ---------------------------------------------------- |
+| GET          | `/api/v1/products`                                     | 产品列表，可选 `category`                                   |
+| GET          | `/api/v1/products/candidates`                          | 候选产品，`categories`、`premium_max`、`limit_per_category` |
+| POST/GET     | `/api/v1/chat-threads`                                 | 创建 / 查询会话                                            |
+| PATCH/DELETE | `/api/v1/chat-threads/{id}`                            | 重命名 / 删除会话                                           |
+| GET          | `/api/v1/chat-threads/{id}/messages`                   | 历史消息，附当前待确认中断                                        |
+| POST         | `/api/v1/chat`                                         | SSE 对话接口                                             |
+| GET          | `/api/v1/insurance-plans/{id}`                         | 方案详情（含方案项与产品）                                        |
+| PATCH        | `/api/v1/insurance-plans/{id}/items/{item_id}/insured` | 投保后置方案项为已投保                                          |
 
 业务接口通过 `x-user-id` 请求头识别用户（当前前端使用演示账号 `id=1`）。
 
 ### 对话 SSE 事件
 
-| event | 数据 | 说明 |
-| --- | --- | --- |
-| `message` | 文本增量 | 模型流式输出 |
-| `interrupt` | `{plan, confirm_info, action}` | 方案保存前的人工确认 |
-| `additional_info` | `{candidate_products}` / `{clause_sources}` / `{plan_items}` | 前端卡片数据 |
-| `done` | `[DONE]` | 本轮结束 |
+| event             | 数据                                                           | 说明         |
+| ----------------- | ------------------------------------------------------------ | ---------- |
+| `message`         | 文本增量                                                         | 模型流式输出     |
+| `interrupt`       | `{plan, confirm_info, action}`                               | 方案保存前的人工确认 |
+| `additional_info` | `{candidate_products}` / `{clause_sources}` / `{plan_items}` | 前端卡片数据     |
+| `done`            | `[DONE]`                                                     | 本轮结束       |
 
 请求体二选一：
 
@@ -124,22 +124,11 @@ npm run dev
 { "thread_id": "...", "decision": { "action": "approve" } }
 ```
 
-## 主要修复记录
-
-- 修复后端启动即崩溃：`main.py` 导入不存在的 `init_insurance_agent`；`orchestrator.py` 在模块级使用未定义的 `builder` / `recommendation_node` / `BaseMessage`。
-- 修复保险顾问子 Agent：补齐 `save_insurance_plan` 导入，移除非法的 `checkpointer=True`，补充 `context_schema` 以传递 `user_id`。
-- 修复对话链路：`ChatService.chat_stream` 与路由方法名不一致、`AIMessage` 未导入、v3 流事件解析字段错误；补齐 `interrupt` / `additional_info` / `done` 事件。
-- 修复数据契约：`ProductResponse`、`ChatThreadResponse` 增加 `from_attributes`，可空字段补默认值；`premium_min` 语义错误改为 `premium_max`。
-- 修复 RAG：移除 `asimilarity_search` 不支持的 `reranker` 参数；为 `product_id` / `parent_id` 定义 Milvus `metadata_schema`，使 `expr` 过滤可用；父块 UUID 类型转换；同步 IO 移入线程池。
-- 修复前端：`api.ts` 乱码错误文案；`204` 空响应处理；产品可空字段导致的渲染崩溃。
-- 修复历史消息接口：`HumanMessage` 没有 `tool_calls` 属性导致 500；历史消息补回 `additional_info`，刷新后仍能显示产品/条款卡片。
-- 修复卡片与中断的顺序：SSE 在 `interrupt` 之前推送 `additional_info`，前端用占位文案保留助手消息，避免确认卡片出现时产品卡片被删除或挂到上一轮消息。
-- 移除 RAG 检索中 `asimilarity_search` 不支持的 `fetch_k` 参数。
-- 新增：保险方案查询与投保状态接口、根目录文档与 `.env.example`。
+# 
 
 ## 已知限制
 
-1. 登录是前端演示态（固定 `heima` 用户），后端没有账号体系；接入真实鉴权时需要替换 `AuthModal` 与 `x-user-id` 来源。
+1. 登录是前端演示态，后端没有账号体系；接入真实鉴权时需要替换 `AuthModal` 与 `x-user-id` 来源。
 2. 理赔工作流、转人工工作流目前只有占位回复，未接入业务系统。
 3. 保单卡片（`policies`）前端已支持渲染，但后端暂未提供保单查询工具与接口。
 4. 条款入库依赖 MinerU 与 Ollama，首次构建耗时较长。
