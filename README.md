@@ -5,7 +5,7 @@
 ## 目录结构
 
 ```
-hm-insurance/
+xym-insurance/
 ├── agent-service/                 # Python 后端（FastAPI + LangGraph）
 │   ├── app/
 │   │   ├── agents/                # 意图路由、保险顾问、闲聊、工具
