@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 环境变量（含真实密钥，禁止提交）
+.env
+.env.local
+*.env.local
+
+# 前端
+node_modules/
+dist/
+dist-ssr/
+*.local
+tsconfig.tsbuildinfo
+
+# 日志与临时文件
+*.log
+*.tmp
+probe_*.py
+*_out.txt
+*_err.txt
+
+# 部署配置里的真实密钥（Milvus / DashScope），只提交 user.yaml.example
+deploy/milvus/user.yaml
+
+# 编辑器
+.idea/
+.vscode/
+.DS_Store
